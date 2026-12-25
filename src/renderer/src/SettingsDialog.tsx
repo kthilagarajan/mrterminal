@@ -4,13 +4,15 @@ import { THEMES } from '@shared/themes'
 import type { Config, GlobalCommand, RestoreMode, Settings } from '@shared/types'
 import { applyAppearance } from './appearance'
 import { Icon } from './Icon'
+import { PhonePanel } from './PhonePanel'
 import { getState, patchConfig, patchSettings, setState, uid, useStore, type SettingsTab } from './store'
 
 const TABS: [SettingsTab, string][] = [
   ['general', 'General'],
   ['appearance', 'Appearance'],
   ['commands', 'Global commands'],
-  ['shortcuts', 'Shortcuts']
+  ['shortcuts', 'Shortcuts'],
+  ['phone', 'Phone']
 ]
 
 const RESTORE_OPTIONS: [RestoreMode, string][] = [
@@ -328,6 +330,8 @@ export function SettingsDialog({ config }: { config: Config }) {
           )}
 
           {tab === 'commands' && <GlobalCommands commands={config.globalCommands} />}
+
+          {tab === 'phone' && <PhonePanel />}
 
           {tab === 'shortcuts' && (
             <div className="shortcuts">

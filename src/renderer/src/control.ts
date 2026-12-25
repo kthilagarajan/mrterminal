@@ -230,6 +230,17 @@ const handlers: Record<string, (p: Params) => unknown> = {
     }))
   },
 
+  async 'remote.snapshot'({ terminalId }) {
+    const runtime = getRuntime(String(terminalId))
+    if (!runtime) throw new Failure('That terminal is not open.')
+    return runtime.snapshot()
+  },
+
+  'remote.size'({ terminalId, cols, rows }) {
+    getRuntime(String(terminalId))?.setRemoteSize(Number(cols) || 0, Number(rows) || 0)
+    return null
+  },
+
   screen({ terminalId, mode, lines }) {
     const runtime = getRuntime(String(terminalId))
     if (!runtime) {

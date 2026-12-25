@@ -43,6 +43,8 @@ export async function boot(): Promise<void> {
   })
   window.api.update.onState((update) => setState({ update }))
   void window.api.update.get().then((update) => setState({ update }))
+  window.api.remote.onState((remote) => setState({ remote }))
+  void window.api.remote.get().then((remote) => setState({ remote }))
   const config = await window.api.config.load()
   applyAppearance(config.settings)
   const hasSession = config.projects.some((p) => p.terminals.length > 0)

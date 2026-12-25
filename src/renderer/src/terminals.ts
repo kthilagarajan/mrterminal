@@ -1,4 +1,5 @@
 import { FitAddon } from '@xterm/addon-fit'
+import { SerializeAddon } from '@xterm/addon-serialize'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { Terminal, type ITheme } from '@xterm/xterm'
 import { getTheme, type Theme } from '@shared/themes'
@@ -27,6 +28,10 @@ export interface Runtime {
   refit(): void
   /** Open the find bar over this terminal. */
   find(): void
+  /** The screen and recent scrollback as escape sequences, for a phone joining in. */
+  snapshot(): Promise<{ data: string; cols: number; rows: number }>
+  /** A phone is showing this terminal at its own size; 0 gives the size back to the window. */
+  setRemoteSize(cols: number, rows: number): void
   dispose(): void
 }
 
@@ -123,6 +128,10 @@ export function ensureRuntime(def: TerminalDef, run: boolean): Runtime {
   })
   const fit = new FitAddon()
   term.loadAddon(fit)
+  const serializer = new SerializeAddon()
+  term.loadAddon(serializer)
+  /** Set while a phone sizes this terminal; the window shows it at that size. */
+  let remoteSize: { cols: number; rows: number } | null = null
   term.loadAddon(new WebLinksAddon((_event, uri) => window.open(uri)))
 
   const el = document.createElement('div')
@@ -186,7 +195,8 @@ export function ensureRuntime(def: TerminalDef, run: boolean): Runtime {
       term.open(el)
       if (wantsFocus) term.focus()
     }
-    fit.fit()
+    if (remoteSize) term.resize(remoteSize.cols, remoteSize.rows)
+    else fit.fit()
     if (!started) start(run, undefined, firstCommand())
     else window.api.pty.resize(id, term.cols, term.rows)
   }
@@ -233,6 +243,19 @@ export function ensureRuntime(def: TerminalDef, run: boolean): Runtime {
     el,
     refit: layout,
     find: () => findBar.open(),
+    snapshot() {
+      // Wait for output already received to be drawn, so nothing is missed
+      // or sent twice between the snapshot and the live stream.
+      return new Promise((resolve) =>
+        term.write('', () => resolve({ data: serializer.serialize({ scrollback: 1000 }), cols: term.cols, rows: term.rows }))
+      )
+    },
+    setRemoteSize(cols, rows) {
+      remoteSize = cols > 0 && rows > 0 ? { cols, rows } : null
+      el.classList.toggle('term-remote-sized', remoteSize !== null)
+      if (remoteSize) term.resize(cols, rows)
+      else if (opened) layout()
+    },
     focus() {
       if (performance.now() < holdFocusUntil) return
       wantsFocus = !opened

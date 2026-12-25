@@ -10,6 +10,7 @@ import { SettingsDialog } from './SettingsDialog'
 import { Sidebar } from './Sidebar'
 import { TerminalButton } from './TerminalButton'
 import { UpdateButton } from './UpdateButton'
+import { PhoneButton } from './PhonePanel'
 import { getState, patchConfig, refreshScripts, setState, useStore } from './store'
 
 function Workspace({ projectId, active }: { projectId: string; active: boolean }) {
@@ -130,6 +131,7 @@ export function App() {
                 {active.path.replace(window.api.home, '~')}
               </button>
               <span className="spacer" />
+              <PhoneButton />
               <UpdateButton />
               <OpenInButton path={active.path} />
               <TerminalButton projectId={active.id} />

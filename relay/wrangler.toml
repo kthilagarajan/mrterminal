@@ -1,0 +1,21 @@
+# Deployed to your own Cloudflare account: see README.md.
+name = "mrterminal-relay"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+# The phone page, built by `vite build` into public/.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# SQLite-backed, so it runs on the Workers Free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[observability]
+enabled = false

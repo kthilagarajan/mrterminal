@@ -11,6 +11,7 @@ import type {
   ScriptGroup,
   UpdateState
 } from '@shared/types'
+import type { RemoteState } from '@shared/remote/protocol'
 
 function on<T>(channel: string, callback: (payload: T) => void): () => void {
   const listener = (_e: unknown, payload: T): void => callback(payload)
@@ -67,6 +68,20 @@ const api = {
       on('control:request', cb),
     respond: (id: number, response: { result?: unknown; error?: string }): void =>
       ipcRenderer.send('control:response', id, response)
+  },
+  /** Phone access (main/remote.ts). */
+  remote: {
+    get: (): Promise<RemoteState> => ipcRenderer.invoke('remote:get'),
+    enable: (on: boolean): Promise<RemoteState> => ipcRenderer.invoke('remote:enable', on),
+    setRelay: (url: string): Promise<RemoteState> => ipcRenderer.invoke('remote:relay', url),
+    pair: (): Promise<RemoteState> => ipcRenderer.invoke('remote:pair'),
+    cancelPairing: (): Promise<RemoteState> => ipcRenderer.invoke('remote:pair-cancel'),
+    answerPairing: (allow: boolean, name: string): Promise<RemoteState> => ipcRenderer.invoke('remote:pair-answer', allow, name),
+    remove: (id: string): Promise<RemoteState> => ipcRenderer.invoke('remote:remove', id),
+    rename: (id: string, name: string): Promise<RemoteState> => ipcRenderer.invoke('remote:rename', id, name),
+    disconnect: (id: string): Promise<RemoteState> => ipcRenderer.invoke('remote:disconnect', id),
+    reset: (): Promise<RemoteState> => ipcRenderer.invoke('remote:reset'),
+    onState: (cb: (state: RemoteState) => void) => on('remote:state', cb)
   },
   onMenu: (cb: (action: MenuAction) => void) => on('menu', cb),
   /** The first Cmd+Q: a second one within `ms` quits. */

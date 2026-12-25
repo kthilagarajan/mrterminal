@@ -2,6 +2,7 @@ const svg = (body: string, size = 14): string =>
   `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
 
 export const icons = {
+  phone: svg('<rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/><path d="M7 12.2h2"/>'),
   plus: svg('<path d="M8 3v10M3 8h10"/>'),
   close: svg('<path d="M4 4l8 8M12 4l-8 8"/>'),
   restart: svg('<path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/>'),
