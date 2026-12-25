@@ -54,6 +54,10 @@ the commands your projects already define and gives each one a button.
 - **Your own commands too.** Add anything that is not in a script file
   (`stripe listen`, `docker compose logs -f`), give scripts friendlier names,
   and reopen a tab you closed by mistake with ⇧⌘T.
+- **Your terminals on your phone.** Pair your phone's browser by QR code and
+  run scripts, start agents or type into any terminal from anywhere, through a
+  small relay on your own Cloudflare account. It is encrypted end to end, and
+  you can remove a phone at any time. See [relay/README.md](relay/README.md).
 
 ![Saving the open terminals as a preset: a miniature of the layout with numbered panes](docs/screenshots/preset.png)
 

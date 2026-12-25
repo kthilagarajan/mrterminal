@@ -45,6 +45,9 @@ src/main/       Electron main process (Node)
   control.ts      the socket `mrt` talks to; answers or forwards to the renderer
   cliInstall.ts   "Install 'mrt' Command…": links the launcher onto the PATH
   plainText.ts    terminal output to readable text (for mrt read/wait)
+  remote.ts       phone access: the link to the user's relay, paired phones, pairing
+src/shared/remote/  channel.ts (the sealed channel to a phone: ECDH + AES-GCM, tested),
+                protocol.ts (messages). Shared by main and the phone page.
 src/cli/        the `mrt` command-line tool (plain Node, no Electron APIs)
   commands.ts     the command table; --help and a skill test read it
 src/preload/    index.ts exposes `window.api`; the only bridge to the renderer
@@ -64,6 +67,9 @@ schema/         config.schema.json: JSON Schema of ~/.mrterminal/config.json
 skills/mrt/     SKILL.md: teaches coding agents to use mrt (bundled into the CLI;
                 `mrt skill install` writes it to ~/.agents/skills/mrt)
 resources/bin/  mrt: the launcher shipped inside MrTerminal.app
+relay/          phone access: the Cloudflare Worker + Durable Object relay and the phone
+                page (its own package.json; users deploy it to their own account,
+                see relay/README.md)
 site/           the website (Astro + Tailwind, its own package.json); published
                 by .github/workflows/site.yml to GitHub Pages. It copies the
                 skill, schema and screenshots in at build time and renders the
@@ -170,6 +176,29 @@ command or for a line of output. The app listens on `~/.mrterminal/mrt.sock`
 
 Terminals get `MRT_TERMINAL_ID` in their environment, which is how `mrt`
 knows which terminal `self` means.
+
+## Phone access
+
+A paired phone uses the app's terminals through the user's own relay
+(`relay/`, a Cloudflare Worker). Both sides dial out to it; everything inside
+is sealed end to end by `shared/remote/channel.ts`, so the relay only passes
+frames along. `main/remote.ts` owns the rest:
+
+- **The computer decides who gets in.** Paired phones, the room, the relay
+  token and the computer's key pair live in `~/.mrterminal/remote.json`
+  (0600, private parts sealed with `safeStorage`), never in `config.json`,
+  which the renderer edits. Pairing is a QR code with a one-time secret after
+  `#`, plus a six-digit code both screens show before the user clicks Allow.
+- **A phone does what clicks and `mrt` do.** It calls the same control methods
+  (`main/control.ts`) and types with the same `ptys.write`; terminals it uses
+  are revealed on screen. Don't give it a private way to run things.
+- **Terminal output** is tapped in `index.ts` (`remote.onPtyData`) and sent in
+  30 ms batches. Attaching sends a snapshot first (`remote.snapshot`, xterm's
+  serialize addon, after pending writes are drawn). With Fit on, the phone
+  sizes the terminal in the window too (`remote.size`, "Sized for a phone");
+  the window takes its size back when the phone leaves.
+- Check changes with `scripts/smoke/phone-e2e.cjs` (a local relay, the built
+  app and a phone-sized browser; see its header).
 
 ## Adding a script source
 

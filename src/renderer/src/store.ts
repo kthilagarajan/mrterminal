@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { withFreshIds } from '@shared/ids'
 import type { MenuState } from './ContextMenu'
+import type { RemoteState } from '@shared/remote/protocol'
 import { nextProjectColor, type Config, type Project, type ScriptGroup, type Settings, type TerminalDef, type UpdateState } from '@shared/types'
 
-export type SettingsTab = 'general' | 'appearance' | 'commands' | 'shortcuts'
+export type SettingsTab = 'general' | 'appearance' | 'commands' | 'shortcuts' | 'phone'
 
 export interface TermStatus {
   /** A command is executing right now. */
@@ -35,6 +36,8 @@ export interface State {
   /** The Settings tab to show when it opens. */
   settingsTab: SettingsTab
   update: UpdateState | null
+  /** Phone access, from main. */
+  remote: RemoteState | null
   /** How many closed tabs/projects can still be reopened. */
   closedCount: number
   /** Cmd+Q was pressed once; show "press again to quit". */
@@ -64,6 +67,7 @@ let state: State = {
   settingsOpen: false,
   settingsTab: 'general',
   update: null,
+  remote: null,
   closedCount: 0,
   quitArmed: false,
   opened: [],

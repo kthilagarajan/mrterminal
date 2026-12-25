@@ -1,12 +1,23 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, type MenuItemConstructorOptions } from 'electron'
-import { homedir } from 'node:os'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  powerSaveBlocker,
+  safeStorage,
+  shell,
+  type MenuItemConstructorOptions
+} from 'electron'
+import { homedir, hostname } from 'node:os'
 import { basename, join } from 'node:path'
 import type { Config, MenuAction, PtyCreateOptions } from '@shared/types'
 import { keysFor, type ShortcutId } from '@shared/shortcuts'
 import { getTheme } from '@shared/themes'
 import type { Server } from 'node:net'
 import { readProjectFile } from './projectFile'
-import { ConfigStore, socketPath } from './config'
+import { ConfigStore, configDir, socketPath } from './config'
 import { createControl, serveControl } from './control'
 import { installCli } from './cliInstall'
 import { PtyManager } from './pty'
@@ -14,6 +25,7 @@ import { detectScripts } from './scripts'
 import { listEditors, openInEditor } from './editors'
 import { currentEnv, detectAgents, findProgram } from './programs'
 import { Updater } from './updater'
+import { RemoteManager } from './remote'
 
 const isMac = process.platform === 'darwin'
 
@@ -26,9 +38,18 @@ function send(channel: string, payload: unknown): void {
 
 const ptys = new PtyManager(
   {
-    data: (id, data) => send('pty:data', { id, data }),
-    exit: (e) => send('pty:exit', e),
-    status: (s) => send('pty:status', s)
+    data: (id, data) => {
+      send('pty:data', { id, data })
+      remote.onPtyData(id, data)
+    },
+    exit: (e) => {
+      send('pty:exit', e)
+      remote.onPtyExit(e.id, e.signal ? 1 : e.exitCode)
+    },
+    status: (s) => {
+      send('pty:status', s)
+      remote.onChange()
+    }
   },
   () => store.get().settings.shell
 )
@@ -57,6 +78,37 @@ function callRenderer(method: string, params: Record<string, unknown>): Promise<
 }
 
 const control = createControl({ renderer: callRenderer, ptys, detectScripts, version: app.getVersion() })
+
+// ── phone access: paired phones reach the terminals through the user's relay ──
+
+let awake: number | null = null
+const remote = new RemoteManager({
+  dir: configDir,
+  control,
+  renderer: callRenderer,
+  ptys,
+  globalCommands: () => store.get().globalCommands,
+  version: app.getVersion(),
+  platform: process.platform,
+  macName: hostname().replace(/\.local$/, ''),
+  secrets: {
+    // In the Keychain-backed store where there is one; otherwise the file's
+    // own 0600 permissions are all that protects it.
+    seal: (text) =>
+      safeStorage.isEncryptionAvailable() ? `safe:${safeStorage.encryptString(text).toString('base64')}` : `plain:${text}`,
+    open: (text) =>
+      text.startsWith('safe:') ? safeStorage.decryptString(Buffer.from(text.slice(5), 'base64')) : text.replace(/^plain:/, '')
+  },
+  // A sleeping computer drops off the relay, so it stays awake while phones may connect.
+  keepAwake: (on) => {
+    if (on && awake === null) awake = powerSaveBlocker.start('prevent-app-suspension')
+    if (!on && awake !== null) {
+      powerSaveBlocker.stop(awake)
+      awake = null
+    }
+  },
+  onState: (state) => send('remote:state', state)
+})
 
 function saveBounds(): void {
   if (!win || win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return
@@ -249,7 +301,10 @@ function registerIpc(): void {
 
   ipcMain.handle('pty:create', (_e, opts: PtyCreateOptions) => ptys.create(opts))
   ipcMain.on('pty:write', (_e, id: string, data: string) => ptys.write(id, data))
-  ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => ptys.resize(id, cols, rows))
+  ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => {
+    ptys.resize(id, cols, rows)
+    remote.onPtyResize(id, cols, rows)
+  })
   ipcMain.on('pty:kill', (_e, id: string) => ptys.kill(id))
 
   ipcMain.on('control:response', (_e, id: number, response: { result?: unknown; error?: string }) => {
@@ -264,6 +319,17 @@ function registerIpc(): void {
   ipcMain.handle('update:get', () => updater.get())
   ipcMain.handle('update:check', () => updater.check())
   ipcMain.on('update:install', () => void updater.install())
+
+  ipcMain.handle('remote:get', () => remote.state())
+  ipcMain.handle('remote:enable', (_e, on: boolean) => remote.setEnabled(on))
+  ipcMain.handle('remote:relay', (_e, url: string) => remote.setRelayUrl(url))
+  ipcMain.handle('remote:pair', () => remote.startPairing())
+  ipcMain.handle('remote:pair-cancel', () => (remote.cancelPairing(), remote.state()))
+  ipcMain.handle('remote:pair-answer', (_e, allow: boolean, name: string) => remote.answerPairing(allow, name))
+  ipcMain.handle('remote:remove', (_e, id: string) => remote.removePhone(id))
+  ipcMain.handle('remote:rename', (_e, id: string, name: string) => remote.renamePhone(id, name))
+  ipcMain.handle('remote:disconnect', (_e, id: string) => remote.disconnectPhone(id))
+  ipcMain.handle('remote:reset', () => remote.reset())
 
   ipcMain.on('env', (event) => {
     event.returnValue = { platform: process.platform, home: homedir() }
@@ -286,6 +352,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow()
     updater.start()
     controlServer = serveControl(socketPath, control)
+    void remote.start()
   })
 
   // One window, and its terminals are the whole point: closing it quits.
@@ -293,6 +360,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     updater.stop()
     controlServer?.close()
+    remote.stop()
     ptys.killAll()
     store.flush()
   })
