@@ -56,3 +56,179 @@ html {
 .prose-mrt :where(pre) {
   border: 1px solid var(--color-line);
 }
+
+/* Landing page */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #fff 20%, #ffb3dc 55%, var(--color-accent-soft) 75%, #a5b4fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hero backdrop: a faint grid that fades out, under two slow glows. */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+}
+.glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(6%, 8%, 0) scale(1.15);
+  }
+}
+
+/* A border that shimmers around the agent prompt card. */
+.shine {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-panel), var(--color-panel)) padding-box,
+    conic-gradient(from var(--angle), var(--color-line) 55%, var(--color-accent-soft) 75%, #a5b4fc 85%, var(--color-line) 95%) border-box;
+  animation: shine-angle 6s linear infinite;
+}
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes shine-angle {
+  to {
+    --angle: 360deg;
+  }
+}
+
+/* Cards light up under the pointer (--x/--y set by a small script). */
+.spot {
+  position: relative;
+  overflow: hidden;
+}
+.spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(255 122 192 / 0.09), transparent 45%);
+}
+.spot:hover::after {
+  opacity: 1;
+}
+
+/* Endless row of agent names. */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.marquee-track {
+  animation: marquee 32s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Sections rise in as they scroll into view, where the browser can tie
+   animations to scrolling; elsewhere they are simply there. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+
+/* Bento visuals */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 3px;
+  background: var(--color-panel2);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #fff;
+}
+.split-demo > * {
+  transition: flex-grow 0.8s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.split-demo .a {
+  animation: split-a 6s ease-in-out infinite;
+}
+.split-demo .b {
+  animation: split-b 6s ease-in-out infinite;
+}
+@keyframes split-a {
+  0%,
+  100% {
+    flex-grow: 1;
+  }
+  33% {
+    flex-grow: 2;
+  }
+  66% {
+    flex-grow: 0.6;
+  }
+}
+@keyframes split-b {
+  0%,
+  100% {
+    flex-grow: 1;
+  }
+  50% {
+    flex-grow: 2.2;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgb(74 222 128 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .shine,
+  .marquee-track,
+  .split-demo .a,
+  .split-demo .b,
+  .pulse-dot {
+    animation: none;
+  }
+  .reveal {
+    animation: none !important;
+  }
+}
