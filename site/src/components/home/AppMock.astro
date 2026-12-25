@@ -1,0 +1,475 @@
+---
+/**
+ * A live, HTML-drawn MrTerminal window for the landing page. A dev server and a
+ * worker run in the sidebar while an agent, in the right-hand pane, finds them
+ * with mrt, runs the tests, fixes a failure and runs them again. The chips below
+ * recolour it with the app's own themes.
+ */
+import { THEMES } from '../../../../src/shared/themes'
+
+const themes = THEMES.map((t) => ({
+  id: t.id,
+  name: t.name,
+  dark: t.dark,
+  vars: {
+    '--m-bg': t.ui.bg,
+    '--m-panel': t.ui.panel,
+    '--m-panel2': t.ui.panel2,
+    '--m-hover': t.ui.hover,
+    '--m-border': t.ui.border,
+    '--m-text': t.ui.text,
+    '--m-muted': t.ui.muted,
+    '--m-faint': t.ui.faint,
+    '--m-accent': t.ui.accent,
+    '--m-green': t.ui.green,
+    '--m-red': t.ui.red,
+    '--m-yellow': t.term.normal[3],
+    '--m-blue': t.term.normal[4],
+    '--m-magenta': t.term.normal[5],
+    '--m-cyan': t.term.normal[6]
+  }
+}))
+const midnight = Object.entries(themes[0].vars)
+  .map(([k, v]) => `${k}:${v}`)
+  .join(';')
+---
+
+<div class="mock-wrap relative">
+  <div
+    id="mock"
+    class="mock relative overflow-hidden rounded-2xl border shadow-2xl shadow-black/60"
+    style={midnight}
+    role="img"
+    aria-label="An animated MrTerminal window. The storefront project's dev server and queue worker run in the sidebar. In the right pane a coding agent lists the open terminals with mrt, finds the dev server already running, runs the tests, fixes the one that fails and runs them again until all pass."
+  >
+    <!-- title bar -->
+    <div class="mock-bar flex h-9 items-center gap-2 border-b px-3.5">
+      <span class="size-3 rounded-full bg-[#ff5f57]"></span>
+      <span class="size-3 rounded-full bg-[#febc2e]"></span>
+      <span class="size-3 rounded-full bg-[#28c840]"></span>
+      <span class="mock-muted mx-auto text-[11px] font-medium tracking-wide">MrTerminal</span>
+      <span class="w-12"></span>
+    </div>
+
+    <div class="flex h-[min(560px,62vw)] min-h-[340px]">
+      <!-- sidebar -->
+      <aside class="mock-side hidden w-[210px] shrink-0 flex-col border-r text-[12px] md:flex" aria-hidden="true">
+        <div class="mock-faint px-4 pt-3.5 pb-2 text-[10px] font-semibold tracking-[0.14em]">PROJECTS</div>
+        <div class="mock-card mx-2 rounded-lg p-2">
+          <div class="flex items-center gap-2 px-1 pb-1.5">
+            <span class="mock-avatar grid size-5 place-items-center rounded-md text-[10px] font-bold text-white">S</span>
+            <span class="mock-text font-semibold">storefront</span>
+            <span class="mock-green-text ml-auto flex items-center gap-1 text-[10px]"><span class="dot run"></span><span data-count>2</span></span>
+          </div>
+          <ul class="space-y-px">
+            <li class="row"><span class="dot run"></span><span class="name">dev</span><span class="cmd">pnpm dev</span><span class="btn stop">■</span></li>
+            <li class="row" data-row="test"><span class="dot"></span><span class="name">test</span><span class="cmd">vitest run</span><span class="btn play">▶</span></li>
+            <li class="row"><span class="dot run"></span><span class="name">worker</span><span class="cmd">pnpm queue</span><span class="btn stop">■</span></li>
+            <li class="row"><span class="dot"></span><span class="name">lint</span><span class="cmd">eslint .</span><span class="btn play">▶</span></li>
+            <li class="row"><span class="dot"></span><span class="name">stripe</span><span class="cmd">stripe listen</span><span class="btn play">▶</span></li>
+          </ul>
+        </div>
+        <div class="mock-card-folded mx-2 mt-1.5 flex items-center gap-2 rounded-lg px-3 py-2">
+          <span class="grid size-5 place-items-center rounded-md bg-[#7aa2f7] text-[10px] font-bold text-white">A</span>
+          <span class="mock-text font-medium">api</span>
+          <span class="mock-green-text ml-auto flex items-center gap-1 text-[10px]"><span class="dot run"></span>1</span>
+        </div>
+        <div class="mock-card-folded mx-2 mt-1.5 flex items-center gap-2 rounded-lg px-3 py-2">
+          <span class="grid size-5 place-items-center rounded-md bg-[#e0af68] text-[10px] font-bold text-white">D</span>
+          <span class="mock-text font-medium">docs</span>
+        </div>
+        <div class="mock-faint mt-auto border-t px-4 py-3 text-[10.5px] mock-border-t">
+          <span class="dot run mr-1.5 inline-block"></span><span data-total>3</span> running · 3 projects
+        </div>
+      </aside>
+
+      <!-- main -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="mock-top flex h-10 shrink-0 items-center gap-2 border-b px-3 text-[12px]" aria-hidden="true">
+          <span class="mock-text font-semibold">storefront</span>
+          <span class="mock-faint hidden font-mono text-[11px] sm:inline">~/code/storefront</span>
+          <span class="mock-chip ml-auto hidden rounded-md px-2 py-1 sm:inline">Open in Cursor ▾</span>
+          <span class="mock-chip rounded-md px-2 py-1">+ Terminal ▾</span>
+        </div>
+
+        <div class="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[1fr_1.15fr]">
+          <!-- left column: dev and worker -->
+          <div class="hidden min-h-0 grid-rows-[1.3fr_1fr] sm:grid mock-border-r">
+            <section class="pane min-h-0" aria-hidden="true">
+              <header class="tab"><span class="dot run"></span>dev<span class="mock-faint ml-auto">pnpm dev</span></header>
+              <pre class="term" data-log="dev"><div><span class="c-green">  VITE v7.1.4</span>  <span class="mock-faint">ready in 412 ms</span>
+
+  <span class="c-green">➜</span>  Local:   <span class="c-cyan">http://localhost:5173/</span>
+  <span class="mock-faint">➜  Network: use --host to expose</span>
+</div></pre>
+            </section>
+            <section class="pane min-h-0 mock-border-t" aria-hidden="true">
+              <header class="tab"><span class="dot run"></span>worker<span class="mock-faint ml-auto">pnpm queue</span></header>
+              <pre class="term" data-log="worker"><div><span class="mock-faint">[queue]</span> connected to redis://localhost:6379
+<span class="mock-faint">[queue]</span> listening on <span class="c-yellow">emails</span>, <span class="c-yellow">webhooks</span>
+</div></pre>
+            </section>
+          </div>
+
+          <!-- right column: the agent -->
+          <section class="pane min-h-0" aria-hidden="true">
+            <header class="tab">
+              <span class="dot agent"></span>claude
+              <span class="mock-accent-text ml-2 rounded px-1.5 text-[10px] font-semibold mock-accent-bg">agent</span>
+              <span class="mock-faint ml-auto">~/code/storefront</span>
+            </header>
+            <pre class="term" data-agent></pre>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- theme switcher -->
+  <div class="mt-5 flex flex-wrap items-center justify-center gap-2" role="radiogroup" aria-label="Preview a theme">
+    <span class="mr-1 text-xs text-faint">Try a theme</span>
+    {
+      themes.map((t, i) => (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={i === 0 ? 'true' : 'false'}
+          data-theme={JSON.stringify(t.vars)}
+          class="theme-chip flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted transition hover:border-faint hover:text-white aria-checked:border-accent/70 aria-checked:text-white"
+        >
+          <span
+            class="size-3 rounded-full ring-1 ring-white/20"
+            style={`background: linear-gradient(135deg, ${t.vars['--m-bg']} 50%, ${t.vars['--m-accent']} 50%)`}
+          />
+          {t.name}
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .mock {
+    background: var(--m-bg);
+    border-color: var(--m-border);
+    color: var(--m-text);
+    transition:
+      background 0.4s,
+      border-color 0.4s;
+  }
+  .mock * {
+    transition:
+      background-color 0.4s,
+      border-color 0.4s,
+      color 0.4s;
+  }
+  .mock-bar,
+  .mock-side,
+  .mock-top {
+    background: var(--m-panel);
+    border-color: var(--m-border);
+  }
+  .mock-border-t {
+    border-top: 1px solid var(--m-border);
+  }
+  .mock-border-r {
+    border-right: 1px solid var(--m-border);
+  }
+  .mock-text {
+    color: var(--m-text);
+  }
+  .mock-muted {
+    color: var(--m-muted);
+  }
+  .mock-faint {
+    color: var(--m-faint);
+  }
+  .mock-green-text {
+    color: var(--m-green);
+  }
+  .mock-accent-text {
+    color: var(--m-accent);
+  }
+  .mock-accent-bg {
+    background: color-mix(in srgb, var(--m-accent) 16%, transparent);
+  }
+  .mock-avatar {
+    background: var(--m-accent);
+  }
+  .mock-card {
+    background: var(--m-panel2);
+    box-shadow: inset 2px 0 0 var(--m-accent);
+  }
+  .mock-card-folded {
+    background: color-mix(in srgb, var(--m-panel2) 60%, transparent);
+  }
+  .mock-chip {
+    background: var(--m-panel2);
+    border: 1px solid var(--m-border);
+    color: var(--m-text);
+    font-size: 11px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.375rem;
+    padding: 0.3rem 0.4rem;
+  }
+  .row:hover {
+    background: var(--m-hover);
+  }
+  .row .name {
+    color: var(--m-text);
+    font-weight: 500;
+  }
+  .row .cmd {
+    color: var(--m-faint);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .row .btn {
+    font-size: 9px;
+    width: 1.1rem;
+    text-align: center;
+  }
+  .row .play {
+    color: var(--m-green);
+  }
+  .row .stop {
+    color: var(--m-red);
+  }
+  .dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--m-faint);
+    opacity: 0.6;
+  }
+  .dot.run {
+    background: var(--m-green);
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--m-green) 60%, transparent);
+    animation: pulse 2s infinite;
+  }
+  .dot.agent {
+    background: var(--m-accent);
+    opacity: 1;
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 1.9rem;
+    flex-shrink: 0;
+    padding: 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--m-text);
+    background: var(--m-panel);
+    border-bottom: 1px solid var(--m-border);
+  }
+  .term {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0.7rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--m-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  :global(.mock .c-green) {
+    color: var(--m-green);
+  }
+  :global(.mock .c-red) {
+    color: var(--m-red);
+  }
+  :global(.mock .c-yellow) {
+    color: var(--m-yellow);
+  }
+  :global(.mock .c-blue) {
+    color: var(--m-blue);
+  }
+  :global(.mock .c-cyan) {
+    color: var(--m-cyan);
+  }
+  :global(.mock .c-magenta) {
+    color: var(--m-magenta);
+  }
+  :global(.mock .c-accent) {
+    color: var(--m-accent);
+  }
+  :global(.mock .c-muted) {
+    color: var(--m-muted);
+  }
+  :global(.mock .c-faint) {
+    color: var(--m-faint);
+  }
+  :global(.mock .c-bold) {
+    color: var(--m-text);
+    font-weight: 600;
+  }
+  :global(.mock .caret) {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.1em;
+    vertical-align: -0.2em;
+    background: var(--m-accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  :global(.mock .line-in) {
+    animation: line-in 0.25s ease-out both;
+  }
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--m-green) 55%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes line-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot.run,
+    :global(.mock .caret) {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const mock = document.getElementById('mock')!
+
+  // Theme chips recolour the window with the app's real theme colours.
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('.theme-chip')) {
+    chip.addEventListener('click', () => {
+      const vars = JSON.parse(chip.dataset.theme!) as Record<string, string>
+      for (const [k, v] of Object.entries(vars)) mock.style.setProperty(k, v)
+      for (const other of document.querySelectorAll('.theme-chip')) other.setAttribute('aria-checked', 'false')
+      chip.setAttribute('aria-checked', 'true')
+    })
+  }
+
+  // The agent's session, one line at a time. `type` lines are typed out;
+  // the rest appear whole. `test` marks the sidebar's test row as running.
+  type Step = { html: string; type?: boolean; wait?: number; test?: 'on' | 'off'; log?: [string, string] }
+  const tool = (cmd: string) => `<span class="c-accent">⏺</span> <span class="c-bold">Bash</span><span class="c-faint">(</span>${cmd}<span class="c-faint">)</span>`
+  const out = (s: string) => `<span class="c-faint">  ⎿ </span>${s}`
+  const steps: Step[] = [
+    { html: '<span class="c-accent">❯</span> The checkout test fails. Fix it and make sure the suite passes.', type: true, wait: 700 },
+    { html: '', wait: 200 },
+    { html: tool('mrt ls'), wait: 500 },
+    { html: out('<span class="c-green">●</span> dev    <span class="c-muted">pnpm dev</span>    <span class="c-green">running</span>'), wait: 120 },
+    { html: out('<span class="c-green">●</span> worker <span class="c-muted">pnpm queue</span>  <span class="c-green">running</span>'), wait: 120 },
+    { html: out('<span class="c-faint">○</span> test   <span class="c-muted">vitest run</span>  <span class="c-faint">idle</span>'), wait: 700 },
+    { html: '<span class="c-muted">  The dev server is already up, so I\'ll reuse it.</span>', wait: 600 },
+    { html: tool('mrt run test --wait'), wait: 300, test: 'on' },
+    { html: out('<span class="c-green">✓ 41 passed</span>  <span class="c-red">✗ 1 failed</span>  <span class="c-yellow">checkout.test.ts:88</span>'), wait: 1300, test: 'off' },
+    { html: out('<span class="c-red">mrt: exit 1</span>'), wait: 700 },
+    { html: `<span class="c-accent">⏺</span> <span class="c-bold">Update</span><span class="c-faint">(</span>src/cart/total.ts<span class="c-faint">)</span>`, wait: 400, log: ['dev', '<span class="c-faint">12:04:31</span> <span class="c-cyan">[vite]</span> hmr update <span class="c-muted">/src/cart/total.ts</span>'] },
+    { html: out('<span class="c-red">- return sum - discount</span>'), wait: 120 },
+    { html: out('<span class="c-green">+ return Math.max(0, sum - discount)</span>'), wait: 900 },
+    { html: tool('mrt run test --wait'), wait: 300, test: 'on' },
+    { html: out('<span class="c-green">✓ 42 passed</span>  <span class="c-faint">in 1.8s</span>'), wait: 1100, test: 'off', log: ['worker', '<span class="c-faint">[queue]</span> <span class="c-green">✓</span> order.confirmed → emails <span class="c-faint">(38ms)</span>'] },
+    { html: '', wait: 100 },
+    { html: '<span class="c-accent">⏺</span> All 42 tests pass. The total can no longer go negative. I reused your dev server; nothing new was started.', wait: 4200 }
+  ]
+
+  const agent = mock.querySelector<HTMLElement>('[data-agent]')!
+  const testRow = mock.querySelector<HTMLElement>('[data-row="test"]')
+  const counts = mock.querySelectorAll<HTMLElement>('[data-count]')
+  const totals = mock.querySelectorAll<HTMLElement>('[data-total]')
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const setTest = (on: boolean) => {
+    if (!testRow) return
+    testRow.querySelector('.dot')!.classList.toggle('run', on)
+    const btn = testRow.querySelector('.btn')!
+    btn.textContent = on ? '■' : '▶'
+    btn.className = `btn ${on ? 'stop' : 'play'}`
+    counts.forEach((c) => (c.textContent = on ? '3' : '2'))
+    totals.forEach((c) => (c.textContent = on ? '4' : '3'))
+  }
+  const appendLog = (name: string, html: string) => {
+    const log = mock.querySelector<HTMLElement>(`[data-log="${name}"]`)
+    if (!log) return
+    const line = document.createElement('div')
+    line.className = 'line-in'
+    line.innerHTML = html
+    log.appendChild(line)
+    while (log.children.length > 1 && log.scrollHeight > log.clientHeight + 2) log.children[0].remove()
+  }
+  const addLine = (html: string) => {
+    const line = document.createElement('div')
+    line.className = 'line-in'
+    line.innerHTML = html || '&nbsp;'
+    agent.appendChild(line)
+    // Scroll like a terminal: drop the oldest lines once the pane is full.
+    while (agent.children.length > 1 && agent.scrollHeight > agent.clientHeight + 2) agent.children[0].remove()
+    return line
+  }
+
+  async function typeInto(line: HTMLElement, html: string) {
+    // Type the visible text, keeping the markup of the prompt marker.
+    const tmp = document.createElement('div')
+    tmp.innerHTML = html
+    const marker = tmp.firstElementChild?.outerHTML ?? ''
+    const text = (tmp.textContent ?? '').replace(/^❯\s*/, '')
+    for (let i = 1; i <= text.length; i++) {
+      line.innerHTML = `${marker} ${text.slice(0, i)}<span class="caret"></span>`
+      await sleep(18 + Math.random() * 30)
+    }
+    line.innerHTML = `${marker} ${text}`
+  }
+
+  let visible = true
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(mock)
+
+  async function play() {
+    if (reduce) {
+      for (const s of steps) addLine(s.html)
+      return
+    }
+    for (;;) {
+      agent.innerHTML = ''
+      const prompt = addLine('<span class="c-accent">❯</span> <span class="caret"></span>')
+      await sleep(900)
+      for (const s of steps) {
+        while (!visible) await sleep(300)
+        if (s.type) await typeInto(prompt, s.html)
+        else addLine(s.html)
+        if (s.test) setTest(s.test === 'on')
+        if (s.log) appendLog(s.log[0], s.log[1])
+        await sleep(s.wait ?? 300)
+      }
+    }
+  }
+  play()
+</script>

@@ -1,38 +1,37 @@
 ---
+import AppMock from '../components/home/AppMock.astro'
 import Term from '../components/Term.astro'
 import Base from '../layouts/Base.astro'
+import { BUILTIN_AGENTS } from '../../../src/shared/types'
+import pkg from '../../../package.json'
 
 const base = import.meta.env.BASE_URL
+const version = pkg.version
+const releases = 'https://github.com/kthilagarajan/mrterminal/releases'
+const latest = `${releases}/latest`
+const repo = 'https://github.com/kthilagarajan/mrterminal'
 const setupUrl = new URL(`${base}setup.md`, Astro.site).href
 const agentPrompt = `Read ${setupUrl} and set up MrTerminal for me.`
 const description =
   'MrTerminal is a free terminal workspace for macOS, Windows and Linux, made for people and AI coding agents alike. Every script your projects define is one click away, Claude Code, Codex and Cursor start from the top bar, and agents drive the same terminals you watch with the mrt CLI.'
 
-const audiences = [
-  {
-    label: 'For you',
-    dot: 'bg-accent',
-    items: [
-      'Every script your repos define gets a ▶ button. No more guessing between pnpm dev and make run.',
-      'Green means it is running right now. One click stops it.',
-      'Drag terminals into splits and tabs, save them as presets, and get them back after a restart.',
-      'Your real zsh, bash, fish or PowerShell, with your prompt, aliases and history. Keyboard shortcuts for everything.'
-    ]
-  },
-  {
-    label: 'For your agents',
-    dot: 'bg-run',
-    items: [
-      'Start Claude Code, Codex, Cursor, Antigravity or Grok in the project folder with one click.',
-      'mrt lets an agent start a server, wait until it is ready, read its logs and run the tests with their real exit code.',
-      'Agents reuse the terminals already open instead of spawning a dozen new ones.',
-      'Every terminal an agent touches is a normal tab in your window. Watch it, take over, or press Ctrl-C.'
-    ]
-  }
-]
+const agents = BUILTIN_AGENTS.map((c) => c.name)
+const sources = ['package.json', 'Makefile', 'pyproject.toml', 'justfile', 'Procfile', 'compose.yaml', 'Cargo.toml', 'go.mod', 'deno.json', 'composer.json', 'manage.py']
+const editors = ['Cursor', 'VS Code', 'Windsurf', 'Zed', 'Sublime Text', 'WebStorm', 'IntelliJ IDEA']
 
 const gallery = [
   {
+    id: 'agents',
+    tab: 'Agents',
+    src: 'agent-workspace.png',
+    width: 2880,
+    height: 1800,
+    title: 'Your agent, right next to your servers',
+    body: 'An agent lists the terminals with mrt ls, finds the dev server already running and runs the tests in the tab beside it.'
+  },
+  {
+    id: 'launcher',
+    tab: 'Agent launcher',
     src: 'agent-launcher.png',
     width: 1180,
     height: 810,
@@ -40,6 +39,26 @@ const gallery = [
     body: 'The arrow on + Terminal lists every agent MrTerminal found on your machine. “current” types it into the terminal on screen.'
   },
   {
+    id: 'editor',
+    tab: 'Open in editor',
+    src: 'open-in-editor.png',
+    width: 1180,
+    height: 810,
+    title: 'Jump to the code',
+    body: 'Open the project in Cursor, VS Code, Zed or a JetBrains IDE. The one you pick becomes the default.'
+  },
+  {
+    id: 'presets',
+    tab: 'Presets',
+    src: 'preset.png',
+    width: 2160,
+    height: 1308,
+    title: 'Your whole stack, one click',
+    body: 'Save the open terminals and their layout as a preset and start them all together tomorrow.'
+  },
+  {
+    id: 'commands',
+    tab: 'Global commands',
     src: 'global-commands.png',
     width: 1138,
     height: 1218,
@@ -47,283 +66,535 @@ const gallery = [
     body: 'Change each agent’s program and flags, hide the ones you don’t use, or add your own. They show up in every project.'
   },
   {
-    src: 'open-in-editor.png',
-    width: 1180,
-    height: 810,
-    title: 'Open in your editor',
-    body: 'Jump from the terminals to the code in Cursor, VS Code, Zed or a JetBrains IDE. The one you pick becomes the default.'
-  },
-  {
+    id: 'shortcuts',
+    tab: 'Shortcuts',
     src: 'shortcuts.png',
     width: 1138,
     height: 1218,
     title: 'Every shortcut in one place',
-    body: 'Settings lists the shortcuts for terminals, projects and the window. On Windows and Linux they use Ctrl+Shift, so the shell keeps Ctrl+W, Ctrl+D and Ctrl+K.'
+    body: 'Settings lists them all. On Windows and Linux they use Ctrl+Shift, so the shell keeps Ctrl+W, Ctrl+D and Ctrl+K.'
   }
 ]
 
-const features = [
+const platforms = [
   {
-    title: 'Every script, one click away',
-    body: 'Reads package.json, Makefile, pyproject.toml, justfile, Procfile, compose.yaml, Cargo.toml, go.mod and more, including sub-folders, and picks the right runner: npm, pnpm, yarn, bun, uv, poetry, make.'
+    id: 'mac',
+    name: 'macOS',
+    note: 'Signed and notarized by Apple. Updates itself.',
+    files: [
+      { label: 'Apple silicon', asset: 'arm64.dmg', fallback: `MrTerminal-${version}-arm64.dmg` },
+      { label: 'Intel', asset: 'x64.dmg', fallback: `MrTerminal-${version}-x64.dmg` }
+    ]
   },
   {
-    title: 'Agents in one click',
-    body: 'The arrow on + Terminal lists Claude Code, Codex, Cursor, Antigravity and Grok, found wherever they are installed. Add your own agents and flags under Settings → Global commands.'
+    id: 'win',
+    name: 'Windows',
+    note: 'Windows 10 and 11, x64. PowerShell or PowerShell 7.',
+    files: [{ label: 'Installer (.exe)', asset: 'win-x64-setup.exe', fallback: `MrTerminal-${version}-win-x64-setup.exe` }]
   },
   {
-    title: 'Honest “running” status',
-    body: 'Green means a command is executing right now, as your shell reports it, whether you started it or an agent did. Every project card shows what runs inside it, each with its own stop button.'
-  },
-  {
-    title: 'Terminals you share with agents',
-    body: 'An agent that runs your dev server finds the terminal it already has and reuses it. You see one dev server, not five, and you can type into the same tab.'
-  },
-  {
-    title: 'Your real shell',
-    body: 'Each terminal is your own login shell, with your prompt, aliases and history. MrTerminal types the command for you, so Ctrl-C drops you back at a prompt.'
-  },
-  {
-    title: 'Layouts and presets',
-    body: 'Split, stack and resize terminals. Save a set (“Full stack”) and bring it all back tomorrow with one click. Each project keeps its own layout.'
-  },
-  {
-    title: 'Commands come back where they ran',
-    body: 'Quit, reboot or crash: your projects, layouts and last commands return, each in the folder it ran in, whether you typed it or an agent sent it.'
-  },
-  {
-    title: 'Open in your editor',
-    body: 'One button in the top bar opens the project in Cursor, VS Code, Windsurf, Zed, Sublime Text or a JetBrains IDE, whichever you have installed.'
-  },
-  {
-    title: 'Keyboard first',
-    body: 'New terminal, split, restart, clear, close, jump to a tab or a project, and reopen what you just closed (⇧⌘T). Settings lists every shortcut.'
+    id: 'linux',
+    name: 'Linux',
+    note: 'x64. AppImages need FUSE 2.',
+    files: [
+      { label: '.AppImage', asset: 'x86_64.AppImage', fallback: `MrTerminal-${version}-linux-x86_64.AppImage` },
+      { label: '.deb', asset: 'amd64.deb', fallback: `MrTerminal-${version}-linux-amd64.deb` }
+    ]
   }
 ]
+const dl = (file: string) => `${releases}/download/v${version}/${file}`
 ---
 
 <Base title="MrTerminal" description={description}>
-  <main>
-    <section class="mx-auto max-w-6xl px-5 pt-20 pb-14 text-center">
-      <p class="mb-5 inline-block rounded-full border border-line bg-panel px-3 py-1 text-xs text-muted">
-        Free and open source · macOS · Windows · Linux
-      </p>
-      <h1 class="mx-auto max-w-4xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-        One terminal workspace for you and your AI agents
-      </h1>
-      <p class="mx-auto mt-6 max-w-2xl text-lg text-muted">
-        Every terminal your projects need, in one window. Run the dev server, the tests and the worker side by side,
-        with Claude Code, Codex or Cursor working right next to them. You click, your agent runs
-        <code class="text-text">mrt</code>, and you both see the same terminals.
-      </p>
-      <div class="mt-9 flex flex-wrap justify-center gap-3">
+  <main class="overflow-x-clip">
+    <!-- Hero -->
+    <section class="relative isolate">
+      <div class="hero-grid absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="glow -z-10 top-[-160px] left-[12%] size-[520px] bg-accent/30" aria-hidden="true"></div>
+      <div class="glow -z-10 top-[-60px] right-[8%] size-[460px] bg-indigo-500/25 [animation-delay:-9s]" aria-hidden="true"></div>
+
+      <div class="mx-auto max-w-6xl px-5 pt-16 pb-12 text-center sm:pt-24">
         <a
-          class="rounded-lg bg-accent px-5 py-2.5 font-medium text-white hover:bg-accent/85"
-          href="https://github.com/kthilagarajan/mrterminal/releases/latest">Download MrTerminal</a
+          href={`${releases}/tag/v${version}`}
+          class="group mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 py-1 pr-3 pl-1 text-xs text-muted backdrop-blur hover:border-faint hover:text-white"
         >
-        <a class="rounded-lg border border-line bg-panel px-5 py-2.5 font-medium text-white hover:bg-panel2" href={`${base}docs/agents/`}
-          >Set up your agent</a
-        >
-      </div>
-
-      <div class="mx-auto mt-12 max-w-2xl rounded-xl border border-accent/40 bg-panel p-5 text-left shadow-lg shadow-accent/5">
-        <p class="flex items-center gap-2 text-sm font-medium text-white">
-          <span class="size-2 rounded-full bg-run"></span>
-          Ready for coding agents
+          <span class="rounded-full bg-accent/15 px-2 py-0.5 font-medium text-accent-soft">New in {version}</span>
+          Find, text zoom and tab cycling
+          <span class="transition group-hover:translate-x-0.5">→</span>
+        </a>
+        <h1 class="mx-auto max-w-6xl text-[2.6rem] leading-[1.05] font-semibold tracking-[-0.035em] text-white sm:text-6xl lg:text-[5rem]">
+          <span class="sm:whitespace-nowrap">Every terminal. Every agent.</span>
+          <span class="text-gradient block pb-1">One window.</span>
+        </h1>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted">
+          MrTerminal turns the scripts your projects already define into buttons, shows what is really running, and
+          lets Claude Code, Codex or Cursor drive the same terminals you watch. Free, open source, for macOS, Windows
+          and Linux.
         </p>
-        <p class="mt-1 text-sm text-muted">
-          Paste this into Claude Code, Codex, Cursor or any coding agent. It reads the setup guide written for agents,
-          asks before installing anything, and sets up MrTerminal, the <code class="text-text">mrt</code> command and
-          the skill for you.
-        </p>
-        <div class="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-bg p-3 sm:flex-row sm:items-center">
-          <code id="agent-prompt" class="flex-1 font-mono [overflow-wrap:anywhere] text-[13px] leading-6 text-white">{agentPrompt}</code>
-          <button
-            type="button"
-            data-copy="agent-prompt"
-            class="shrink-0 rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-white hover:bg-accent/85"
+        <div class="mt-9 flex flex-wrap justify-center gap-3">
+          <a
+            data-download
+            class="group inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-medium text-white shadow-lg shadow-accent/30 transition hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-accent/40"
+            href={latest}
           >
-            Copy prompt
-          </button>
+            <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"
+              ><path d="M8 2v9m0 0L4.5 7.5M8 11l3.5-3.5M2.5 14h11" stroke-linecap="round" stroke-linejoin="round"></path></svg
+            >
+            <span data-download-label>Download MrTerminal</span>
+          </a>
+          <a
+            class="inline-flex items-center gap-2 rounded-xl border border-line bg-panel/80 px-5 py-3 font-medium text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-faint"
+            href="#agents">Set up your agent</a
+          >
+        </div>
+        <p class="mt-4 text-xs text-faint">
+          v{version} · <a class="hover:text-text" href="#install">Intel Macs and other systems</a> ·
+          <a class="hover:text-text" href={repo}>MIT on GitHub</a>
+        </p>
+      </div>
+
+      <div class="mx-auto max-w-6xl px-3 sm:px-5">
+        <div class="relative">
+          <div class="absolute -inset-x-10 -top-10 bottom-10 -z-10 rounded-[3rem] bg-accent/10 blur-3xl" aria-hidden="true"></div>
+          <AppMock />
         </div>
       </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-5" aria-label="Screenshot">
-      <img
-        class="w-full rounded-xl border border-line shadow-2xl shadow-black/50"
-        src={`${base}screenshots/agent-workspace.png`}
-        width="2880"
-        height="1800"
-        alt="MrTerminal with a shop's dev server, tests and queue worker side by side, and an agent's terminal below where it lists the terminals with mrt ls, finds the dev server already running and runs the tests"
-      />
-    </section>
-
-    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="both">
-      <h2 id="both" class="text-3xl font-semibold tracking-tight text-white">Made for both of you</h2>
-      <p class="mt-3 max-w-2xl text-muted">
-        A real project means four or five long-running commands across more than one repository, and now an agent or
-        two working on them. MrTerminal gives you buttons and gives your agent a command line, over the same terminals.
-      </p>
-      <div class="mt-10 grid gap-4 lg:grid-cols-2">
-        {
-          audiences.map((a) => (
-            <div class="rounded-xl border border-line bg-panel p-6">
-              <p class="flex items-center gap-2 font-medium text-white">
-                <span class={`size-2 rounded-full ${a.dot}`} />
-                {a.label}
-              </p>
-              <ul class="mt-4 space-y-3 text-sm leading-6 text-muted">
-                {a.items.map((item) => (
-                  <li class="flex gap-3">
-                    <span class="text-faint">›</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
+    <!-- What it reads and starts -->
+    <section class="mx-auto mt-20 max-w-6xl px-5" aria-label="Works with">
+      <p class="text-center text-xs font-medium tracking-[0.2em] text-faint uppercase">Reads your projects. Starts your agents.</p>
+      <div class="marquee mt-6 overflow-hidden">
+        <div class="marquee-track flex w-max gap-3">
+          {
+            [0, 1].map((copy) =>
+              [...agents, ...sources].map((name, i) => (
+                <span
+                  aria-hidden={copy === 1 ? 'true' : undefined}
+                  class:list={[
+                    'flex items-center gap-2 rounded-full border px-4 py-2 text-sm whitespace-nowrap',
+                    i < agents.length ? 'border-accent/30 bg-accent/5 text-white' : 'border-line bg-panel font-mono text-[13px] text-muted'
+                  ]}
+                >
+                  {i < agents.length ? <span class="size-1.5 rounded-full bg-accent-soft" /> : <span class="text-faint">▶</span>}
+                  {name}
+                </span>
+              ))
+            )
+          }
+        </div>
       </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="features">
-      <h2 id="features" class="text-3xl font-semibold tracking-tight text-white">Stop hunting for the right tab</h2>
-      <p class="mt-3 max-w-2xl text-muted">
-        MrTerminal reads the commands your projects already define and gives each one a button. Everything you can
-        click, your agent can do from the command line.
-      </p>
-      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          features.map((f) => (
-            <div class="rounded-xl border border-line bg-panel p-6">
-              <h3 class="font-medium text-white">{f.title}</h3>
-              <p class="mt-2 text-sm leading-6 text-muted">{f.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </section>
-
-    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="tour">
-      <h2 id="tour" class="text-3xl font-semibold tracking-tight text-white">See it in the app</h2>
-      <p class="mt-3 max-w-2xl text-muted">Straight from MrTerminal, no mock-ups.</p>
-      <div class="mt-10 grid gap-6 md:grid-cols-2">
-        {
-          gallery.map((g) => (
-            <figure class="flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
-              <div class="flex aspect-[4/3] items-start justify-center overflow-hidden border-b border-line bg-bg">
-                <img
-                  class="w-full object-cover object-top"
-                  src={`${base}screenshots/${g.src}`}
-                  width={g.width}
-                  height={g.height}
-                  loading="lazy"
-                  alt={`${g.title}: ${g.body}`}
-                />
-              </div>
-              <figcaption class="p-6">
-                <h3 class="font-medium text-white">{g.title}</h3>
-                <p class="mt-2 text-sm leading-6 text-muted">{g.body}</p>
-              </figcaption>
-            </figure>
-          ))
-        }
-      </div>
-    </section>
-
-    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-28 lg:grid-cols-2" aria-labelledby="agents">
-      <div class="min-w-0">
-        <p class="text-sm font-medium text-accent-soft">mrt, the command line</p>
-        <h2 id="agents" class="mt-2 text-3xl font-semibold tracking-tight text-white">
-          Your coding agent works in your terminals, where you can see it
+    <!-- Bento -->
+    <section id="features" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-28" aria-labelledby="features-h">
+      <div class="reveal max-w-2xl">
+        <p class="text-sm font-medium text-accent-soft">Stop hunting for the right tab</p>
+        <h2 id="features-h" class="mt-2 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+          Everything your project’s terminals need
         </h2>
-        <p class="mt-4 text-muted">
-          The <code class="text-text">mrt</code> command can do everything a click can. Claude Code, Codex and other
-          agents use it to start the dev server, wait until it is ready, read the stack trace, fix it, restart and run
-          the tests.
-        </p>
-        <p class="mt-4 text-muted">
-          They check what is already open first and reuse it, so the dev server you started this morning is the one
-          the agent restarts.
-        </p>
-        <p class="mt-4 text-muted">
-          Nothing runs out of sight. Every terminal an agent opens or types into is a normal tab in your window,
-          brought on screen as it happens. You can take over or press Ctrl-C at any time.
-        </p>
-        <p class="mt-6 text-sm text-muted">One skill, in the folder agents share:</p>
-        <pre class="mt-2 overflow-x-auto rounded-lg border border-line bg-panel px-4 py-3 font-mono text-[13px] leading-6 text-text"><span class="text-run">$</span> mrt skill install
-~/.agents/skills/mrt/SKILL.md  <span class="text-faint"># the shared copy</span>
-~/.claude/skills/mrt           <span class="text-faint"># link, for Claude Code</span>
-.agents/skills/mrt/            <span class="text-faint"># or per repo: --dir</span></pre>
-        <div class="mt-7 flex gap-5 text-sm">
-          <a class="font-medium text-accent-soft hover:underline" href={`${base}docs/agents/`}>Set up your agent →</a>
-          <a class="font-medium text-accent-soft hover:underline" href={`${base}docs/cli/`}>Command reference →</a>
-        </div>
+        <p class="mt-4 text-lg text-muted">No config file to write. Add a folder and MrTerminal finds the rest.</p>
       </div>
-      <Term title="claude · ~/code/shop"><span class="text-faint"># the agent starts the server and waits for it</span>
-<span class="text-run">$</span> mrt run dev
-<span class="text-muted">mrt: Started dev in shop (16f39f80).</span>
+
+      <div class="mt-12 grid gap-4 md:grid-cols-6">
+        <!-- Scripts -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-4">
+          <h3 class="text-lg font-medium text-white">Every script, one click away</h3>
+          <p class="mt-2 max-w-md text-sm leading-6 text-muted">
+            Reads package.json, Makefile, pyproject.toml, compose.yaml and more, in sub-folders too, and picks the right
+            runner: npm, pnpm, bun, uv, poetry, make.
+          </p>
+          <div class="mt-6 grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]" aria-hidden="true">
+            <div class="flex flex-wrap gap-1.5">
+              {sources.slice(0, 7).map((s) => <span class="rounded-md border border-line bg-bg px-2 py-1 font-mono text-[11px] text-muted">{s}</span>)}
+            </div>
+            <span class="hidden text-2xl text-faint sm:block">→</span>
+            <div class="space-y-1.5 font-mono text-[12px]">
+              {
+                [
+                  ['dev', 'pnpm dev', true],
+                  ['api', 'uv run fastapi dev', true],
+                  ['test', 'make test', false]
+                ].map(([n, c, on]) => (
+                  <div class="flex items-center gap-2 rounded-lg border border-line bg-bg px-3 py-2">
+                    <span class:list={['size-2 rounded-full', on ? 'pulse-dot bg-run' : 'bg-faint/60']} />
+                    <span class="text-white">{n}</span>
+                    <span class="truncate text-faint">{c}</span>
+                    <span class:list={['ml-auto text-[10px]', on ? 'text-stop' : 'text-run']}>{on ? '■' : '▶'}</span>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </article>
+
+        <!-- Running -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-2">
+          <h3 class="text-lg font-medium text-white">Green means running</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Straight from your shell, not “a tab is open”. Every project shows what runs inside it, with its own stop
+            button.
+          </p>
+          <div class="mt-6 space-y-2 text-[13px]" aria-hidden="true">
+            <div class="flex items-center gap-2"><span class="pulse-dot size-2 rounded-full bg-run"></span><span class="text-white">storefront</span><span class="ml-auto text-run">3 running</span></div>
+            <div class="flex items-center gap-2"><span class="pulse-dot size-2 rounded-full bg-run [animation-delay:-.7s]"></span><span class="text-white">api</span><span class="ml-auto text-run">1 running</span></div>
+            <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-faint/60"></span><span class="text-muted">docs</span><span class="ml-auto text-faint">idle</span></div>
+          </div>
+        </article>
+
+        <!-- Agents menu -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-2">
+          <h3 class="text-lg font-medium text-white">Agents in one click</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">The arrow on + Terminal lists the agents installed on your machine. Add your own.</p>
+          <div class="mt-5 rounded-xl border border-line bg-bg p-1.5 text-[13px] shadow-xl shadow-black/40" aria-hidden="true">
+            {
+              agents.map((a, i) => (
+                <div class:list={['flex items-center gap-2 rounded-md px-2.5 py-1.5', i === 0 ? 'bg-accent/15 text-white' : 'text-muted']}>
+                  <span class:list={['size-1.5 rounded-full', i === 0 ? 'bg-accent-soft' : 'bg-faint']} />
+                  {a}
+                  {i === 0 && <span class="ml-auto text-[10px] text-faint">↵</span>}
+                </div>
+              ))
+            }
+          </div>
+        </article>
+
+        <!-- Layouts -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-2">
+          <h3 class="text-lg font-medium text-white">Layouts you drag</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">Split, stack and resize. Each project keeps its own layout, and presets bring a whole set back.</p>
+          <div class="split-demo mt-6 flex h-32 gap-1.5" aria-hidden="true">
+            <div class="a flex flex-1 flex-col gap-1.5">
+              <div class="flex-1 rounded-lg border border-line bg-bg p-2 font-mono text-[10px] text-run">● dev</div>
+              <div class="flex-1 rounded-lg border border-line bg-bg p-2 font-mono text-[10px] text-run">● worker</div>
+            </div>
+            <div class="b flex-1 rounded-lg border border-accent/40 bg-accent/5 p-2 font-mono text-[10px] text-accent-soft">● claude</div>
+          </div>
+        </article>
+
+        <!-- Restore -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-2">
+          <h3 class="text-lg font-medium text-white">Back after a restart</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Quit, reboot or crash. Projects, layouts and last commands come back, each in the folder it ran in.
+          </p>
+          <ol class="mt-5 space-y-2 font-mono text-[12px]" aria-hidden="true">
+            <li class="flex items-center gap-2 text-faint"><span class="kbd !h-6 !min-w-6 !text-[11px]">⌘Q</span> quit with 4 running</li>
+            <li class="flex items-center gap-2 text-muted"><span class="text-accent-soft">↻</span> reopen MrTerminal</li>
+            <li class="flex items-center gap-2 text-run"><span class="pulse-dot size-2 rounded-full bg-run"></span> 4 commands started again</li>
+          </ol>
+        </article>
+
+        <!-- Keyboard -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-3">
+          <h3 class="text-lg font-medium text-white">Keyboard first</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            New terminal, split, find, zoom, jump to a tab or project, and bring back what you just closed.
+          </p>
+          <div class="mt-5 grid gap-x-6 gap-y-2.5 text-[13px] sm:grid-cols-2 text-muted" aria-hidden="true">
+            {
+              [
+                [['⌘', 'T'], 'New terminal'],
+                [['⌘', 'D'], 'Split right'],
+                [['⌘', 'F'], 'Find'],
+                [['⇧', '⌘', 'T'], 'Reopen closed'],
+                [['⌘', '1…9'], 'Go to tab'],
+                [['⌘', '='], 'Zoom text']
+              ].map(([keys, label]) => (
+                <div class="flex items-center gap-2">
+                  <span class="flex gap-1">{(keys as string[]).map((k) => <span class="kbd !h-7 !min-w-7 !text-xs">{k}</span>)}</span>
+                  {label}
+                </div>
+              ))
+            }
+          </div>
+        </article>
+
+        <!-- Editor + shell -->
+        <article class="spot reveal rounded-2xl border border-line bg-panel p-6 md:col-span-3">
+          <h3 class="text-lg font-medium text-white">Your real shell. Your editor.</h3>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Each terminal is your own zsh, bash, fish or PowerShell, with your prompt, aliases and history. One button
+            opens the project in the editor you use.
+          </p>
+          <div class="mt-5 flex flex-wrap gap-1.5" aria-hidden="true">
+            {editors.map((e) => <span class="rounded-full border border-line bg-bg px-3 py-1 text-[12px] text-muted">{e}</span>)}
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Agents -->
+    <section id="agents" class="relative mx-auto max-w-6xl scroll-mt-20 px-5 pt-32" aria-labelledby="agents-h">
+      <div class="grid items-center gap-12 lg:grid-cols-2">
+        <div class="reveal min-w-0">
+          <p class="text-sm font-medium text-accent-soft">mrt, the command line for agents</p>
+          <h2 id="agents-h" class="mt-2 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+            Your agent drives. You see every keystroke.
+          </h2>
+          <p class="mt-5 text-lg text-muted">
+            Everything you can click, <code class="text-text">mrt</code> can do. Agents start the dev server, wait until
+            it is ready, read the stack trace and run the tests with their real exit code.
+          </p>
+          <ul class="mt-6 space-y-3 text-muted">
+            <li class="flex gap-3"><span class="mt-1 text-accent-soft">✓</span>They reuse the terminals already open, so you see one dev server, not five.</li>
+            <li class="flex gap-3"><span class="mt-1 text-accent-soft">✓</span>Every terminal an agent touches is a normal tab in your window. Take over or press Ctrl-C any time.</li>
+            <li class="flex gap-3"><span class="mt-1 text-accent-soft">✓</span>One skill teaches Claude Code, Codex, Cursor and the rest how to use it.</li>
+          </ul>
+
+          <div class="shine mt-9 rounded-2xl p-5">
+            <p class="flex items-center gap-2 text-sm font-medium text-white">
+              <span class="pulse-dot size-2 rounded-full bg-run"></span>
+              Let your agent set it up
+            </p>
+            <p class="mt-1 text-sm text-muted">
+              Paste this into any coding agent. It reads a guide written for agents and asks before installing anything.
+            </p>
+            <div class="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-bg p-3 sm:flex-row sm:items-center">
+              <code id="agent-prompt" class="flex-1 font-mono text-[13px] leading-6 [overflow-wrap:anywhere] text-white">{agentPrompt}</code>
+              <button
+                type="button"
+                data-copy="agent-prompt"
+                class="shrink-0 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white hover:bg-accent/85"
+              >
+                Copy prompt
+              </button>
+            </div>
+          </div>
+          <div class="mt-6 flex gap-5 text-sm">
+            <a class="font-medium text-accent-soft hover:underline" href={`${base}docs/agents/`}>Agent setup guide →</a>
+            <a class="font-medium text-accent-soft hover:underline" href={`${base}docs/cli/`}>Command reference →</a>
+          </div>
+        </div>
+        <div class="reveal min-w-0">
+          <Term title="claude · ~/code/shop"><span class="text-faint"># find what is already open</span>
+<span class="text-run">$</span> mrt ls
+<span class="text-run">●</span> dev     <span class="text-muted">pnpm dev</span>       <span class="text-run">running</span>
+<span class="text-faint">○</span> test    <span class="text-muted">vitest run</span>     <span class="text-faint">idle</span>
+
+<span class="text-faint"># wait for the server, then test</span>
 <span class="text-run">$</span> mrt wait dev --match 'ready' --timeout 60
 <span class="text-text">ready</span>
-
-<span class="text-faint"># runs the tests and reads only their result</span>
 <span class="text-run">$</span> mrt run test --wait
-<span class="text-text">✓ 41 passed  ✗ 1 failed  checkout.test.ts:88</span>
+<span class="text-text">✓ 41 passed  </span><span class="text-stop">✗ 1 failed</span>  <span class="text-faint">checkout.test.ts:88</span>
 <span class="text-stop">mrt: exit 1</span>
 
-<span class="text-faint"># stops what it started</span>
-<span class="text-run">$</span> mrt stop dev</Term
-      >
-    </section>
-
-    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-28 lg:grid-cols-2" aria-labelledby="presets">
-      <img
-        class="w-full rounded-xl border border-line"
-        src={`${base}screenshots/preset.png`}
-        width="2160"
-        height="1308"
-        loading="lazy"
-        alt="Saving the open terminals as a preset, with a miniature of the layout"
-      />
-      <div>
-        <h2 id="presets" class="text-3xl font-semibold tracking-tight text-white">Your whole stack, one click</h2>
-        <p class="mt-4 text-muted">
-          Arrange the terminals a task needs, save them as a preset, and start them all together next time. Terminals
-          that are already running are kept, and stopped ones start again.
-        </p>
-        <p class="mt-4 text-muted">
-          Each project can keep its terminals, commands and presets in a <code class="text-text">.mrterminal/project.json</code>
-          you check in, so teammates get the same setup when they add the folder.
-        </p>
-        <p class="mt-4 text-muted">
-          Everything is stored as JSON in <code class="text-text">~/.mrterminal/config.json</code>, described by a
-          <a class="text-accent-soft hover:underline" href={`${base}docs/config/`}>published schema</a>, so you
-          and your agent can both read it.
-        </p>
+<span class="text-faint"># read what the server printed</span>
+<span class="text-run">$</span> mrt read dev --lines 40</Term
+          >
+          <pre class="mt-4 overflow-x-auto rounded-xl border border-line bg-panel px-4 py-3 font-mono text-[13px] leading-6 text-text"><span class="text-run">$</span> mrt skill install
+~/.agents/skills/mrt/SKILL.md  <span class="text-faint"># the shared copy</span>
+~/.claude/skills/mrt           <span class="text-faint"># link, for Claude Code</span></pre>
+        </div>
       </div>
     </section>
 
-    <section class="mx-auto max-w-3xl px-5 pt-28 text-center" aria-labelledby="install">
-      <h2 id="install" class="text-3xl font-semibold tracking-tight text-white">Install</h2>
-      <p class="mt-4 text-muted">
-        Download the <code class="text-text">.dmg</code> (<code class="text-text">arm64</code> for Apple silicon,
-        <code class="text-text">x64</code> for Intel) and drag MrTerminal to Applications. It's signed and notarized by Apple, so it opens
-        right away.
+    <!-- Screenshots -->
+    <section id="tour" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-32" aria-labelledby="tour-h">
+      <div class="reveal text-center">
+        <h2 id="tour-h" class="text-4xl font-semibold tracking-tight text-white sm:text-5xl">See the real thing</h2>
+        <p class="mt-3 text-lg text-muted">Straight from the app. No mock-ups.</p>
+      </div>
+      <div class="reveal mt-10">
+        <div class="mx-auto flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1 sm:w-fit" role="tablist" aria-label="Screenshots">
+          {
+            gallery.map((g, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${g.id}`}
+                aria-controls={`shot-${g.id}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                class="shrink-0 rounded-lg px-3.5 py-2 text-sm whitespace-nowrap text-muted transition hover:text-white aria-selected:bg-panel2 aria-selected:text-white aria-selected:shadow"
+              >
+                {g.tab}
+              </button>
+            ))
+          }
+        </div>
+        <div class="mt-6">
+          {
+            gallery.map((g, i) => (
+              <figure id={`shot-${g.id}`} role="tabpanel" aria-labelledby={`tab-${g.id}`} hidden={i !== 0} class="shot">
+                <div class="flex justify-center overflow-hidden rounded-2xl border border-line bg-[radial-gradient(ellipse_at_top,var(--color-panel2),var(--color-bg))] p-3 sm:p-6">
+                  <img
+                    class="max-h-[640px] w-auto rounded-xl border border-line object-contain shadow-2xl shadow-black/50"
+                    src={`${base}screenshots/${g.src}`}
+                    width={g.width}
+                    height={g.height}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    alt={`${g.title}: ${g.body}`}
+                  />
+                </div>
+                <figcaption class="mx-auto mt-5 max-w-2xl text-center">
+                  <span class="font-medium text-white">{g.title}.</span> <span class="text-muted">{g.body}</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects share setups -->
+    <section class="mx-auto max-w-6xl px-5 pt-32" aria-labelledby="team-h">
+      <div class="reveal grid gap-4 md:grid-cols-3">
+        <div class="md:col-span-1">
+          <h2 id="team-h" class="text-3xl font-semibold tracking-tight text-white">Plain JSON, all the way down</h2>
+          <p class="mt-3 text-muted">You, your teammates and your agents can all read it.</p>
+        </div>
+        <div class="rounded-2xl border border-line bg-panel p-6">
+          <p class="font-mono text-sm text-accent-soft">.mrterminal/project.json</p>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Check in a project’s terminals, commands and presets, and teammates get the same setup when they add the
+            folder.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-line bg-panel p-6">
+          <p class="font-mono text-sm text-accent-soft">~/.mrterminal/config.json</p>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Everything else, described by a <a class="text-accent-soft hover:underline" href={`${base}docs/config/`}>published schema</a>. Six
+            themes, any installed font.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-32" aria-labelledby="install-h">
+      <div class="reveal text-center">
+        <h2 id="install-h" class="text-4xl font-semibold tracking-tight text-white sm:text-5xl">Get MrTerminal</h2>
+        <p class="mt-3 text-lg text-muted">Free and open source. Version <span data-version>{version}</span>.</p>
+      </div>
+      <div class="reveal mt-10 grid gap-4 md:grid-cols-3">
+        {
+          platforms.map((p) => (
+            <div data-platform={p.id} class="group relative rounded-2xl border border-line bg-panel p-6 transition data-[mine]:border-accent/60 data-[mine]:shadow-xl data-[mine]:shadow-accent/10">
+              <span class="absolute top-5 right-5 hidden rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-soft group-data-[mine]:block">
+                Your system
+              </span>
+              <h3 class="text-xl font-medium text-white">{p.name}</h3>
+              <p class="mt-1 text-sm text-muted">{p.note}</p>
+              <div class="mt-5 flex flex-col gap-2">
+                {p.files.map((f) => (
+                  <a
+                    data-asset={f.asset}
+                    href={dl(f.fallback)}
+                    class="flex items-center justify-between rounded-lg border border-line bg-bg px-4 py-2.5 text-sm text-white transition hover:border-accent/60 hover:bg-accent/5"
+                  >
+                    {f.label}
+                    <span class="text-faint">↓</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+      <p class="mt-6 text-center text-sm text-faint">
+        All builds and release notes are on <a class="text-muted hover:text-white" href={releases}>GitHub Releases</a>. Prefer
+        your agent to do it? <a class="text-muted hover:text-white" href="#agents">Copy the prompt</a>.
       </p>
-      <p class="mt-6 text-sm text-faint">Windows: download the x64 .exe installer. Linux: choose the x64 AppImage or .deb. macOS updates itself; Windows and Linux updates open the release page.</p>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="relative mx-auto max-w-6xl px-5 pt-32">
+      <div class="reveal relative isolate overflow-hidden rounded-3xl border border-line bg-panel px-6 py-16 text-center sm:py-20">
+        <div class="glow -z-10 top-[-200px] left-1/2 size-[560px] -translate-x-1/2 bg-accent/25" aria-hidden="true"></div>
+        <img src={`${base}icon.svg`} alt="" width="72" height="72" class="mx-auto drop-shadow-[0_10px_30px_rgba(219,39,119,0.35)]" />
+        <h2 class="mx-auto mt-6 max-w-2xl text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+          Close the twelve tabs titled <span class="font-mono text-accent-soft">node</span>.
+        </h2>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-muted">One window for every terminal your projects need, and every agent that works on them.</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a data-download class="rounded-xl bg-accent px-5 py-3 font-medium text-white shadow-lg shadow-accent/30 transition hover:-translate-y-0.5 hover:bg-accent/90" href={latest}>
+            <span data-download-label>Download MrTerminal</span>
+          </a>
+          <a class="inline-flex items-center gap-2 rounded-xl border border-line bg-bg px-5 py-3 font-medium text-white transition hover:-translate-y-0.5 hover:border-faint" href={repo}>
+            <svg class="size-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"
+              ><path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              ></path></svg
+            >
+            Star on GitHub
+          </a>
+        </div>
+      </div>
     </section>
   </main>
 </Base>
 
 <script>
+  // Copy buttons
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
     button.addEventListener('click', async () => {
       const text = document.getElementById(button.dataset.copy!)?.textContent ?? ''
       await navigator.clipboard.writeText(text.trim())
       const label = button.textContent
-      button.textContent = 'Copied'
+      button.textContent = 'Copied ✓'
       setTimeout(() => (button.textContent = label), 1500)
     })
   }
+
+  // Pointer spotlight on cards
+  for (const card of document.querySelectorAll<HTMLElement>('.spot')) {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect()
+      card.style.setProperty('--x', `${e.clientX - r.left}px`)
+      card.style.setProperty('--y', `${e.clientY - r.top}px`)
+    })
+  }
+
+  // Screenshot tabs, with arrow keys between them
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+  const select = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      if (!step) return
+      const next = tabs[(i + step + tabs.length) % tabs.length]
+      select(next)
+      next.focus()
+    })
+  })
+
+  // Point the download buttons at this visitor's system.
+  const ua = navigator.userAgent
+  const os = /Mac/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'win' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : null
+  const names = { mac: 'macOS', win: 'Windows', linux: 'Linux' } as const
+  const preferred = { mac: 'arm64.dmg', win: 'win-x64-setup.exe', linux: 'x86_64.AppImage' } as const
+  if (os) {
+    document.querySelector(`[data-platform="${os}"]`)?.setAttribute('data-mine', '')
+    const asset = document.querySelector<HTMLAnchorElement>(`[data-asset="${preferred[os]}"]`)
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) {
+      a.querySelector('[data-download-label]')!.textContent = `Download for ${names[os]}`
+      if (asset) a.href = asset.href
+    }
+  }
+
+  // Newer release than this page was built with? Use its files.
+  fetch('https://api.github.com/repos/kthilagarajan/mrterminal/releases/latest')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((rel: { tag_name: string; assets: { name: string; browser_download_url: string }[] } | null) => {
+      if (!rel?.assets) return
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-asset]')) {
+        const match = rel.assets.find((x) => x.name.endsWith(a.dataset.asset!))
+        if (match) a.href = match.browser_download_url
+      }
+      for (const v of document.querySelectorAll('[data-version]')) v.textContent = rel.tag_name.replace(/^v/, '')
+      if (os) {
+        const asset = document.querySelector<HTMLAnchorElement>(`[data-asset="${preferred[os]}"]`)
+        if (asset) for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) a.href = asset.href
+      }
+    })
+    .catch(() => {})
 </script>
